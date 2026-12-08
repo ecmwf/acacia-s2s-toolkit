@@ -12,6 +12,7 @@ Internally the data are converted to the corrector format of xsdba_corrector (va
 renamed to 'time', masked cells removed) and converted back afterwards.
 """
 
+# Imports grouped per PEP 8 (standard library, third party, local) and sorted.
 import inspect
 import json
 import warnings
@@ -20,9 +21,12 @@ from functools import partial
 import numpy as np
 import xarray as xr
 
-from acacia_s2s_toolkit.xsdba_corrector import BiasCorrector, XsdbaCorrector, _make_lead_blocks
 from acacia_s2s_toolkit.postprocess import _log
-
+from acacia_s2s_toolkit.xsdba_corrector import (
+    BiasCorrector,
+    XsdbaCorrector,
+    _make_lead_blocks,
+)
 
 #this determines with functions will be publicly visible in the installed package
 __all__=["bias_correct"]

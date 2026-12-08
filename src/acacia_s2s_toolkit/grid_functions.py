@@ -1,9 +1,13 @@
 # SPDX-FileCopyrightText: 2024 European Centre for Medium-Range Weather Forecasts (ECMWF)
 # SPDX-License-Identifier: Apache-2.0
 
+# Added: warnings, used by the area selection below.
+import warnings
+
 import geopandas as gpd
 import numpy as np
 from cartopy.io.shapereader import natural_earth
+from shapely.affinity import translate  # Added: for the 180 degree line gaps
 
 # functions to support grid alignment
 # Domain bounds mapping
@@ -42,9 +46,46 @@ def match_domain_from_bbox_bounds(bbox_bounds, tol=1e-6):
             return name
     return None
 
+# Added: parts of a country further than this from its main landmass are left out.
+MAX_GAP_DEGREES = 7.0
+
+
+def _main_parts(country):
+    """
+    Split a country into its main landmass plus nearby parts, and distant parts.
+
+    Starts from the largest polygon and keeps adding polygons within
+    MAX_GAP_DEGREES of one already kept, also measuring across the 180 degree line.
+    """
+    polygons = []
+    for geometry in country.geometry:
+        polygons.extend(getattr(geometry, "geoms", [geometry]))
+    # square degrees shrink towards the poles, so weight by cos(latitude)
+    polygons.sort(key=lambda p: p.area * np.cos(np.radians(p.centroid.y)), reverse=True)
+
+    kept, distant = polygons[:1], polygons[1:]
+    added = True
+    while added:
+        added = False
+        for polygon in list(distant):
+            near = any(
+                translate(polygon, xoff=shift).distance(other) <= MAX_GAP_DEGREES
+                for other in kept
+                for shift in (-360, 0, 360)
+            )
+            if near:
+                kept.append(polygon)
+                distant.remove(polygon)
+                added = True
+    return kept, distant
+
+
 def get_country_bbox_bounds(country_name, resolution="110m"):
     """
     Get bounding box for a country from Natural Earth.
+
+    Distant territories (further than MAX_GAP_DEGREES from the main landmass)
+    are left out, with a warning. To include them, give the bounds explicitly.
 
     Parameters
     ----------
@@ -76,12 +117,85 @@ def get_country_bbox_bounds(country_name, resolution="110m"):
             f"Country '{country_name}' not found in Natural Earth country boundaries."
         )
 
-    minx, miny, maxx, maxy = country.total_bounds
+    # Changed: the box used to cover every territory, however far away.
+    kept, distant = _main_parts(country)
+    if distant:
+        full = [round(float(country.total_bounds[i]), 2) for i in (3, 0, 1, 2)]
+        warnings.warn(
+            f"The box for '{country_name}' leaves out distant territories. "
+            f"To include them, pass area={full} [north, west, south, east].",
+            UserWarning,
+            stacklevel=2,
+        )
+
+    minx, miny, maxx, maxy = gpd.GeoSeries(kept).total_bounds
 
     return [round(float(maxy), 2),
                 round(float(minx), 2),
                 round(float(miny), 2),
                 round(float(maxx), 2)]
+
+# Added: one place that turns the area arguments into a bounding box, replacing
+# the same logic that was copied into download_forecast and download_hindcast.
+def resolve_area(area=None, country_name=None, region_name=None, bbox_bounds=None):
+    """
+    Work out which area to download.
+
+    Parameters
+    ----------
+    area : str or sequence of float, optional
+        A predefined region name, a country name, or [north, west, south, east].
+        None (with no old argument) means the whole globe.
+    country_name, region_name, bbox_bounds : optional
+        Deprecated. Use ``area``.
+
+    Returns
+    -------
+    tuple
+        (bbox_bounds, country_name, region_name); the names are None if unused.
+    """
+    old = {"country_name": country_name, "region_name": region_name, "bbox_bounds": bbox_bounds}
+    used = [name for name, value in old.items() if value is not None]
+    if area is not None and used:
+        raise ValueError(f"Use either 'area' or {', '.join(used)}, not both.")
+    if used:
+        warnings.warn(
+            f"{', '.join(used)} will be removed in a future release; use 'area' instead.",
+            DeprecationWarning,
+            stacklevel=3,  # point at the line that called the download function
+        )
+
+    if isinstance(area, str):
+        key = area.lower().replace(" ", "")
+        if key in DOMAIN_BOUNDS:
+            return list(DOMAIN_BOUNDS[key]), None, key
+        try:
+            return get_country_bbox_bounds(area), area, None
+        except ValueError as error:
+            raise ValueError(
+                f"Unknown area '{area}': not a country, or one of the regions "
+                f"{list(DOMAIN_BOUNDS)}."
+            ) from error
+
+    if country_name is not None:
+        return get_country_bbox_bounds(country_name), country_name, None
+
+    if region_name is not None:
+        key = region_name.lower().replace(" ", "")
+        if key not in DOMAIN_BOUNDS:
+            raise ValueError(
+                f"Unsupported region_name '{region_name}'. "
+                f"Choose from {list(DOMAIN_BOUNDS)}."
+            )
+        return list(DOMAIN_BOUNDS[key]), None, key
+
+    bounds = area if area is not None else bbox_bounds
+    if bounds is None:
+        return [90, -180, -90, 180], None, None
+    if len(bounds) != 4:
+        raise ValueError("A box must be [north, west, south, east].")
+    return list(bounds), None, match_domain_from_bbox_bounds(bounds)
+
 
 def format_coord(value, lat=True):
     """

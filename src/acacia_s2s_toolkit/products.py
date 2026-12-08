@@ -72,11 +72,12 @@ Later, with the obs of the forecast period aligned with the forecast::
 
 from __future__ import annotations
 
+# Imports grouped per PEP 8 (standard library, third party, local) and sorted.
 import numpy as np
 import xarray as xr
 
-from acacia_s2s_toolkit.postprocess import _log
 from acacia_s2s_toolkit.categories import Categories, quiet_nan_warnings
+from acacia_s2s_toolkit.postprocess import _log
 from acacia_s2s_toolkit.skill import hindcast_skill
 
 # hindcast scores stored by default; roc / bss come per category

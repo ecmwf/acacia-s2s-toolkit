@@ -1,17 +1,16 @@
 # SPDX-FileCopyrightText: 2024 European Centre for Medium-Range Weather Forecasts (ECMWF)
 # SPDX-License-Identifier: Apache-2.0
 
-import xarray as xr
-import numpy as np
-import pandas as pd
+# Imports grouped per PEP 8 (standard library, third party, local) and sorted.
 import json
 import os
 from contextlib import contextmanager
 
+import numpy as np
+import pandas as pd
+import xarray as xr
 import xarray_regrid  # noqa: F401  (registers the .regrid accessor)
 import xarray_regrid.methods.conservative as _xrc
-
-
 
 #this determines with functions will be publicly visible in the installed package
 __all__=[

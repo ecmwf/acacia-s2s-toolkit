@@ -2,11 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Check that requested variables are appropriate and are compatiable with WMO lead centre.
-from acacia_s2s_toolkit.variable_dict import s2s_variables
-from difflib import get_close_matches
+# Imports grouped per PEP 8 (standard library, third party, local) and sorted.
 from datetime import datetime, timedelta
-from acacia_s2s_toolkit import argument_output
+from difflib import get_close_matches
+
 import numpy as np
+
+from acacia_s2s_toolkit import argument_output
+from acacia_s2s_toolkit.variable_dict import s2s_variables
+
 
 def check_requested_variable(variable):
     '''check requested variable matches abbreviations used for the S2S database.

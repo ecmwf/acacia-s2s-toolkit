@@ -17,11 +17,13 @@ To import the necessary function, use the following line of python code:
 
 After this, use `download_forecast` to download operational forecasts:
 
+.. Changed: the signature below now takes ``area``.
+
 .. code-block:: python
 
    download_forecast(variable, model='ECMWF', fcdate=None, # key forecast parameters
                      start_lt=0, end_lt=None, period='1D', # variables that define leadtimes to download
-                     country_name=None, region_name=None, bbox_bounds=[90, -180, -90, 180], # variables that enable you to define spatial grid
+                     area=None, # region name, country name or [north, west, south, east]
                      plevs=None, # optional variable when downloading pressure-level data
                      filename=None, data_save_dir=None, data_format="netcdf", grid="1.5/1.5", # characteristics associated with saved file
                      fc_enslags=None, # defined lags for lagged ensemble
@@ -69,28 +71,27 @@ After this, use `download_forecast` to download operational forecasts:
 
     If no time information provided, the download will focus on **daily** aggregation for the **full forecast length** i.e. ``start_lt=0``, ``end_lt=None``, ``period='1D'``
 
-- **country_name** (*str*, optional): Country name used to derive bounds automatically from Natural Earth country polygons. Overrides ``bbox_bounds`` and ``region_name`` if provided. Current supported values include:
+.. Changed: ``area`` replaces country_name, region_name and bbox_bounds.
 
-  - ``"ethiopia"``
-  - ``"kenya"``
-  - ``"madagascar"``
-  - ``"eastafrica"``
+- **area** (*str or list of float*, optional): The area to download. If not given, the whole globe is downloaded. Pass it by name, e.g. ``area="kenya"``. It accepts:
 
-- **region_name** (*str*, optional): Predefined domain name. Overrides ``bbox_bounds`` if provided. Current supported values include:
+  - a predefined region: ``"westafrica"``, ``"centralafrica"``, ``"eastafrica"``, ``"southernafrica"``, ``"northwestafrica"``, ``"northeastafrica"`` or ``"madagascar"`` (short forms such as ``"eaf"`` also work)
+  - a country name as used by Natural Earth, e.g. ``"kenya"`` or ``"ethiopia"``. Territories far from the main landmass are left out, with a warning
+  - a box in the order ``[north, west, south, east]`` (degrees latitude/longitude)
 
-  - ``"westafrica"``
-  - ``"eastafrica"``
-  - ``"southernafrica"``
+.. note::
 
-- **bbox_bounds** (*list of float*, optional, default ``[90, -180, -90, 180]``): Geographic bounding box in the order ``[north, west, south, east]`` (degrees latitude/longitude). Overridden if ``location_name`` is provided.
+   ``country_name``, ``region_name`` and ``bbox_bounds`` still work but are deprecated and will be removed in a future release. Use ``area`` instead; passing both is an error.
 
 - **plevs** (*int or list of int*, optional): Pressure levels in hPa for pressure-level variables. Avaliable levels include 1000, 925, 850, 700, 500, 300, 200, 100, 50 and 10 hPa.  
 
-- **filename** (*str*, optional): Name of the outputted file. If ``None``, filename is automatically constructed from variable, model, date, pressure levels, and domain. The function appends ``.nc`` or ``.grib`` depending on ``data_format``.
+- **filename** (*str*, optional): Name of the outputted file. If ``None``, filename is automatically constructed from variable, model, date, pressure levels, and domain. The function appends ``.nc``; the processed output is always NetCDF.
 
 - **data_save_dir** (*str*, optional): Directory to save the downloaded file. Created if it doesn’t exist. Defaults to the current working directory if ``None``.
 
-- **data_format** (*str*, optional, default ``"netcdf"``): Output data format: ``"netcdf"`` or ``"grib"``. Current testing has focused on netCDF format.
+- **data_format** (*str*, optional, default ``"netcdf"``): Output data format: ``"netcdf"`` or ``"grib"``. Current testing has focused on netCDF format. The saved file is NetCDF in both cases; ``"grib"`` gives a warning saying so.
+
+.. Changed: the filename and data_format entries said a .grib file would be written; it never was.
 
 - **grid** (*str*, optional, default ``"1.5/1.5"``): Horizontal grid spacing (degrees) in ``lat/lon`` order.
 

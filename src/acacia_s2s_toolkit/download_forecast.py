@@ -2,11 +2,21 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # download sub-seasonal forecast data from S2S prediction project
-from acacia_s2s_toolkit import argument_check, argument_output, ecdsAPI_requests, download_S2Stc_tracks, download_S2SMJO_indices, grid_functions
+# Imports grouped per PEP 8 (standard library, third party, local) and sorted.
+# Removed unused: numpy.
+import datetime
 import os
 import sys
-import datetime
-import numpy as np
+import warnings  # Added: used for the GRIB output warning
+
+from acacia_s2s_toolkit import (
+    argument_check,
+    argument_output,
+    download_S2SMJO_indices,
+    download_S2Stc_tracks,
+    ecdsAPI_requests,
+    grid_functions,
+)
 
 # this is for sphinx - only functions listed here will have entries in readthedocs API
 __all__ = ["download_forecast"]
@@ -36,7 +46,8 @@ def download_forecast(variable,
                       period='1D',
                       country_name=None,
                       region_name=None,
-                      bbox_bounds=[90, -180, -90, 180],
+                      # Changed: default was [90, -180, -90, 180]; None still means global.
+                      bbox_bounds=None,
                       plevs=None,
                       filename=None,
                       data_save_dir=None,
@@ -45,7 +56,13 @@ def download_forecast(variable,
                       fc_enslags=None,
                       overwrite=False,
                       verbose=True,
-                      cleanup=True):
+                      cleanup=True,
+                      # Added: replaces country_name, region_name and bbox_bounds (see
+                      # docstring). Kept last so positional calls do not shift.
+                      area=None,
+                      # Added: for TC_TRACKS and MJO only (see docstring). Kept last so
+                      # positional calls do not shift.
+                      use_latest_available=True):
 
     """
     Overarching function that will download forecast data from ECDS or aux.S2S
@@ -63,21 +80,18 @@ def download_forecast(variable,
         date is used and rolled back until a valid forecast date is found.
     plevs : int or list[int], optional
         Pressure level(s), where applicable.
-    country_name : str, optional
-        Country name used to derive bounds automatically from Natural Earth
-        country polygons. If provided, this overrides both region_name and
-        bbox_bounds.
-    region_name : str, optional
-        Predefined domain name. If provided, this overrides bbox_bounds unless
-        country_name is also provided.
-    bbox_bounds : list[float]
-        Bounding box in the form [north, west, south, east].
+    area : str or list[float], optional
+        A predefined region name, a country name, or a box given as
+        [north, west, south, east]. Default: the whole globe.
+    country_name, region_name, bbox_bounds : optional
+        Deprecated; use ``area``.
     filename : str, optional
         Output filename without or with extension.
     data_save_dir : str, optional
         Directory where the downloaded file will be saved.
     data_format : str
-        Output format, e.g. "netcdf" or "grib".
+        "netcdf" or "grib". Changed: the saved file is always NetCDF, and "grib"
+        now gives a warning saying so.
     grid : str
         Grid resolution as "dlonxdlat", e.g. "1.5x1.5".
     fc_enslags : optional
@@ -86,38 +100,32 @@ def download_forecast(variable,
         If False and file exists already, skip the download.
     verbose : bool
         If True, print diagnostic information.
+    use_latest_available : bool
+        Only used for "TC_TRACKS" and "MJO". True (default): if the file for fcdate
+        is not on the ECMWF server yet, download the latest earlier date that is, and
+        show a warning. The dates asked for and used are saved in the file's
+        attributes "requested_forecast_date" and "forecast_dates_used". False:
+        raise an error instead.
 
     Returns
     -------
     str
-        Path to the saved file.
+        Path to the saved NetCDF file.
+
+    Raises
+    ------
+    RuntimeError
+        Added: if the download finished without writing that file.
     """
     
     # Normalise grid for downstream request code
     grid_for_request = grid.replace("x", "/")
 
-    # ------------------------------------------------------------------
-    # Domain resolution priority:
-    # 1. country_name
-    # 2. region_name
-    # 3. bbox_bounds
-    # ------------------------------------------------------------------
-    if country_name is not None:
-        bbox_bounds = grid_functions.get_country_bbox_bounds(country_name, resolution="110m")
-        region_name = None
-    elif region_name is not None:
-        cname = region_name.lower().replace(" ", "")
-        if cname not in grid_functions.DOMAIN_BOUNDS:
-            raise ValueError(
-                f"Unsupported region_name '{region_name}'. "
-                f"Choose from {list(grid_functions.DOMAIN_BOUNDS)}."
-            )
-        bbox_bounds = grid_functions.DOMAIN_BOUNDS[cname]
-        region_name = cname
-    else:
-        cname = grid_functions.match_domain_from_bbox_bounds(bbox_bounds)
-        if cname is not None:
-            region_name = cname
+    # Changed: area selection now lives in grid_functions.resolve_area. It accepts
+    # the new 'area' argument and, with a warning, the three older arguments.
+    bbox_bounds, country_name, region_name = grid_functions.resolve_area(
+        area, country_name, region_name, bbox_bounds
+    )
 
     # Snap bbox to the nearest valid global model grid while ensuring
     # the requested domain remains fully contained.
@@ -194,7 +202,16 @@ def download_forecast(variable,
 
     # Add extension
     filename_save = filename
-    ext = ".nc" if data_format.lower() == "netcdf" else ".grib"
+    # Fixed: the output is always written as NetCDF. For data_format="grib" the path
+    # returned ended in .grib, but the file on disk was "<name>.grib.nc".
+    if data_format.lower() == "grib":
+        warnings.warn(
+            "data_format='grib': the processed output is still written as NetCDF (.nc).",
+            UserWarning,
+            stacklevel=2,
+        )
+        filename_save = filename_save.removesuffix(".grib")
+    ext = ".nc"
     if not filename_save.endswith(ext):
         filename_save = f"{filename_save}{ext}"
 
@@ -253,22 +270,27 @@ def download_forecast(variable,
     elif variable == 'TC_TRACKS':
         try:
             if verbose:
-                download_S2Stc_tracks.download_forecast_TCtracks(fcdate,model,origin_id,leadtime_hour,filename_save,fc_enslags)
+                download_S2Stc_tracks.download_forecast_TCtracks(fcdate,model,origin_id,leadtime_hour,filename_save,fc_enslags,use_latest_available=use_latest_available)
             else:
                 with SuppressOutput():
-                    download_S2Stc_tracks.download_forecast_TCtracks(fcdate,model,origin_id,leadtime_hour,filename_save,fc_enslags)
+                    download_S2Stc_tracks.download_forecast_TCtracks(fcdate,model,origin_id,leadtime_hour,filename_save,fc_enslags,use_latest_available=use_latest_available)
         except Exception:
             print(f"[ERROR] Download failed for {filename_save}")
             raise
     elif variable == 'MJO':
         try:
             if verbose:
-                download_S2SMJO_indices.download_forecast_MJO(fcdate,model,origin_id,leadtime_hour,filename_save,fc_enslags)
+                download_S2SMJO_indices.download_forecast_MJO(fcdate,model,origin_id,leadtime_hour,filename_save,fc_enslags,use_latest_available=use_latest_available)
             else:
                 with SuppressOutput():
-                    download_S2SMJO_indices.download_forecast_MJO(fcdate,model,origin_id,leadtime_hour,filename_save,fc_enslags)
+                    download_S2SMJO_indices.download_forecast_MJO(fcdate,model,origin_id,leadtime_hour,filename_save,fc_enslags,use_latest_available=use_latest_available)
         except Exception:
             print(f"[ERROR] Download failed for {filename_save}")
             raise
 
-    return filename_save
+    # Fixed: fail clearly instead of returning the name of a file that does not exist.
+    if not os.path.exists(filename__save):
+        raise RuntimeError(f"Download finished but no file was written: {filename__save}")
+
+    # Fixed: return the full filename (with .nc), as download_hindcast does.
+    return filename__save
