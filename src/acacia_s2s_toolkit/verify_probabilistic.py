@@ -63,12 +63,22 @@ the chance of a hit is 1 (climatology certain of one category everywhere).
 
 from __future__ import annotations
 
+# Imports grouped per PEP 8 (standard library, third party, local) and sorted.
 import numpy as np
 import xarray as xr
 
 from acacia_s2s_toolkit.categories import Categories, quiet_nan_warnings
-from acacia_s2s_toolkit.verification_common import (DATA_UNITS, area_mean, check_product, finish, obs_percentile, plain,
-                                 hindcast_obs, prepare_obs, select_scores)
+from acacia_s2s_toolkit.verification_common import (
+    DATA_UNITS,
+    area_mean,
+    check_product,
+    finish,
+    hindcast_obs,
+    obs_percentile,
+    plain,
+    prepare_obs,
+    select_scores,
+)
 
 # name: (long_name, units, description); long_name and units label plots
 PROBABILISTIC_SCORES = {

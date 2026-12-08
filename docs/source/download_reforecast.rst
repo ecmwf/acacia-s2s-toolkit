@@ -21,14 +21,16 @@ To import the necessary function, use the following line of python code:
 
 After this, use the `download_hindcast` function to download operational reforecasts:
 
+.. Changed: signature takes ``area``; the non-existent fc_time was removed.
+
 .. code-block:: python
 
    download_hindcast(variable, model='ECMWF', fcdate=None, # key forecast parameters
                      start_lt=0, end_lt=None, period='1D', # variables that define leadtimes to download
-                     country_name=None, region_name=None, bbox_bounds=[90, -180, -90, 180], # variables that enable you to define spatial grid
+                     area=None, # region name, country name or [north, west, south, east]
                      plevs=None, # optional variable when downloading pressure-level data
                      filename=None, data_save_dir=None, data_format="netcdf", grid="1.5/1.5", # characteristics associated with saved file
-                     rf_enslags=None, rf_years=None, fc_time=True, # defined lags for lagged ensemble + time coordinate
+                     rf_enslags=None, rf_years=None, # defined lags for lagged ensemble + reforecast years
                      overwrite=False, verbose=True, cleanup=True) # options associated with saved outputs
 
 This function retrieves operational reforecast (hindcast) data for a specified model and variable from the S2S database. It supports downloading multiple initialization years and ensemble lags for a given forecasting system.
@@ -43,7 +45,9 @@ This function retrieves operational reforecast (hindcast) data for a specified m
 
 :Optional parameters:
 
-Parameters including **model**, **fcdate**, **start_lt**, **end_lt**, **period**, **country_name**, **region_name**, **bbox_bounds**, **plevs**, **filename**, **data_save_dir**, **data_format**, **grid**, **overwrite** and **verbose** are described in detail on the `download_forecasts <https://acacia-s2s-toolkit.readthedocs.io/en/latest/download_forecasts.html>`_ webpage. 
+.. Changed: ``area`` replaces the three older area arguments.
+
+Parameters including **model**, **fcdate**, **start_lt**, **end_lt**, **period**, **area**, **plevs**, **filename**, **data_save_dir**, **data_format**, **grid**, **overwrite** and **verbose** are described in detail on the `download_forecasts <https://acacia-s2s-toolkit.readthedocs.io/en/latest/download_forecasts.html>`_ webpage.
 
 .. note::
 
@@ -55,7 +59,7 @@ Additional parameters specific to reforecast downloads include:
 
 - **rf_enslags** (*list of int*, optional): List of lagged ensemble members (in days) relative to the forecast initialization date. Default values depend on the selected model; see the following `confluence page <https://confluence.ecmwf.int/display/~ecm0847/acacia_s2s_toolkit+available+forecasting+systems>`_ for details. 
 
-- **fc_time** (*bool*, default ``True``): **Option in development** If ``True``, shifts all lagged ensemble members so their forecast times are aligned to a common initialization date (useful for ensemble averaging). If False, preserves each member’s original valid time (useful for forecast validation).
+.. Changed: removed the fc_time entry; download_hindcast has no such argument.
 
 :Returns:
   Path to the downloaded file as a string.
@@ -66,5 +70,11 @@ Additional parameters specific to reforecast downloads include:
 
 You can check the status of your webAPI downloads on the following `page <https://apps.ecmwf.int/webmars/joblist/>`_. 
 
+.. Added: MJO and cyclone track reforecasts previously failed; describe what they now return.
 
+MJO and cyclone track reforecasts
+---------------------------------
 
+``variable="MJO"`` returns RMM1, RMM2, Amplitude and Phase with dimensions ``(hc_init_date, lead_time, member)``, plus ``valid_time`` and ``lag`` coordinates, like gridded reforecasts. All lead times in the source file are kept.
+
+``variable="TC_TRACKS"`` returns one record per storm position, keeping each storm's original time.

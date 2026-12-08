@@ -48,13 +48,24 @@ gets ACC of about +0.07 on average rather than 0.
 
 from __future__ import annotations
 
+# Imports grouped per PEP 8 (standard library, third party, local) and sorted.
 import numpy as np
 import xskillscore as xs
 
 from acacia_s2s_toolkit.categories import quiet_nan_warnings
-from acacia_s2s_toolkit.verification_common import (DATA_UNITS, SPACE, area_mean, area_weights, check_product, finish,
-                                 obs_percentile, plain, hindcast_obs, prepare_obs,
-                                 select_scores)
+from acacia_s2s_toolkit.verification_common import (
+    DATA_UNITS,
+    SPACE,
+    area_mean,
+    area_weights,
+    check_product,
+    finish,
+    hindcast_obs,
+    obs_percentile,
+    plain,
+    prepare_obs,
+    select_scores,
+)
 
 # name: (long_name, units, description); long_name and units label plots;
 # DATA_UNITS = the units of the variable (product attribute)

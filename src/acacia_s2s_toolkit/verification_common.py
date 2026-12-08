@@ -20,13 +20,15 @@ A single forecast has one value per grid point, so results are either
 
 from __future__ import annotations
 
+# Imports grouped per PEP 8 (standard library, third party, local) and sorted.
+# Moved the postprocess import up from below the module constants.
 import numpy as np
 import xarray as xr
 
+from acacia_s2s_toolkit.postprocess import _log
+
 SPACE = ["latitude", "longitude"]
 
-
-from acacia_s2s_toolkit.postprocess import _log
 
 # --------------------------------------------------------------------------- input checks
 def plain(da):

@@ -2,17 +2,18 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # output suitable ECDS variables in light of requested forecasts.
-from acacia_s2s_toolkit import variable_dict, argument_check
-from datetime import datetime, timedelta
-from importlib import resources
-import requests
-import numpy as np
-import pandas as pd
+# Imports grouped per PEP 8 (standard library, third party, local) and sorted.
+# Removed unused: importlib.resources, os, pathlib.Path, yaml.
 import ast
 import calendar
-import os
-from pathlib import Path
-import yaml
+from datetime import datetime, timedelta
+
+import numpy as np
+import pandas as pd
+import requests
+
+from acacia_s2s_toolkit import argument_check, variable_dict
+
 
 def read_lookup_table(fcdate='20250828'):
     # Open public ecbox contain .csv files with lookup tables.

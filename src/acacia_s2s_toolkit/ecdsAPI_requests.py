@@ -2,21 +2,22 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # script containing all relevant code for producing ecdsAPI requests.
-from acacia_s2s_toolkit import argument_output, merge_lag_ensemble
-from importlib.metadata import version
-import numpy as np
-import os
-import eccodes as ec
-import xarray as xr
-from datetime import datetime, timedelta
-import subprocess
-import cdsapi
+# Imports grouped per PEP 8 (standard library, third party, local) and sorted.
+# Removed unused: subprocess, acacia_s2s_toolkit, json, pandas.
 import glob
-from pathlib import Path
-import acacia_s2s_toolkit
-import json
-import pandas as pd
+import os
 from collections import defaultdict
+from datetime import datetime, timedelta
+from importlib.metadata import version
+from pathlib import Path
+
+import cdsapi
+import eccodes as ec
+import numpy as np
+import xarray as xr
+
+from acacia_s2s_toolkit import argument_output, merge_lag_ensemble
+
 
 def get_ecds_client():
     os.environ["CDSAPI_RC"] = os.path.expanduser("~/.cdsapirc.ecds")
@@ -156,7 +157,9 @@ def request_forecast(fcdate,origin,grid,variable,area,data_format,webapi_param,l
     metadata = {
             'Conventions': 'CF-1.8',
                     'title': f'{origin} Sub-seasonal Forecast',
-                    'institution': 'ECMWF',
+                    # Fixed: every forecast was labelled as produced by ECMWF. Name the
+                    # producing centre by its origin code, as reforecasts do.
+                    'institution': origin,
                     'source': 'Downloaded via acacia_s2s_toolkit',
                     'history': 'Downloaded via acacia_s2s_toolkit',
                     'toolkit': 'acacia_s2s_toolkit',
@@ -335,7 +338,9 @@ def request_hindcast(fcdate,origin,grid,variable,area,data_format,webapi_param,l
         ),
 
         'forecast_initialisation_date': str(fcdate),
-        'reforecast_years': ','.join(map(str, np.atleast_1d(rf_years))),
+        # Fixed: this recorded the rf_years argument, which is "None" by default.
+        # 'rfyears' holds the years actually requested.
+        'reforecast_years': ','.join(map(str, np.atleast_1d(rfyears))),
         'leadtime_hour': ','.join(map(str, np.atleast_1d(leadtime_hour))),
         'lag_ensemble_days': ','.join(map(str, np.atleast_1d(rf_enslags))),
         'period': period,

@@ -58,12 +58,12 @@ branch in that family's block of hindcast_skill.
 
 from __future__ import annotations
 
+# Imports grouped per PEP 8 (standard library, third party, local) and sorted.
 import numpy as np
 import xarray as xr
 import xskillscore as xs
 
 from acacia_s2s_toolkit.categories import Categories, order_dims, quiet_nan_warnings
-
 
 SKILL_SCORES = {
     "prob_binary": ["bs", "bss", "roc"],

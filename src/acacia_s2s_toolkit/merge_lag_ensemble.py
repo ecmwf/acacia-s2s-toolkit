@@ -2,11 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # scripts relevant for merging multiple forecast
-import xarray as xr
-import numpy as np
-import pandas as pd
+# Imports grouped per PEP 8 (standard library, third party, local) and sorted.
+# Removed unused: pandas.
 from glob import glob
 from pathlib import Path
+
+import numpy as np
+import xarray as xr
+
 
 def cleanup_idx_files(filename_prefix):
     for path_str in glob(f"{filename_prefix}*.idx"):

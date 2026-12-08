@@ -36,7 +36,8 @@ For guidance on installing Python 3 or pip, refer to the official documentation.
 
 ## Dependencies
 
-The AI-WQ-package requires the following dependencies:
+<!-- Fixed: this named a different project, "AI-WQ-package". -->
+The acacia-s2s-toolkit package requires the following dependencies:
 
 - **numpy** (version 1.23 or higher)
 - **xarray** (version 2024.09.0 or higher)
